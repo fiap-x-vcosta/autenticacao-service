@@ -1,0 +1,13 @@
+---
+description: Escopo do microsserviço de autenticação
+alwaysApply: true
+---
+
+# Restrições do projeto (`autenticacao-service`)
+
+- Escopo: conta e-mail+senha, JWT RS256/JWKS, endpoint interno e-mail por `userId`, Cloud SQL.
+- Sem smoke próprio — smoke de auth na e2e.
+- Consome reusables de [`fiap-x-vcosta/actions`](https://github.com/fiap-x-vcosta/actions) quando o CI/CD existir.
+- README autocontido na org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta): sem referências a pastas fora do Git da org.
+- Proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`.
+- Chave privada JWT só neste serviço; demais serviços validam via JWKS.
