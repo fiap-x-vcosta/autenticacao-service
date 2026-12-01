@@ -1,40 +1,42 @@
 # Guia para agentes — `autenticacao-service` (FIAP X)
 
-Microsserviço de autenticação do sistema FIAP X. Org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
+Serviço de autenticação do sistema FIAP X. Org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta).
 
 ## Antes de mudar código
 
-1. Não inventar requisito fora do canon [`docs`](https://github.com/fiap-x-vcosta/docs) e decisões já publicadas neste repo.
-2. Se domínio, JWT/JWKS, contratos HTTP ou Cloud SQL estiverem ambíguos, **perguntar** antes de endurecer.
-3. **Git:** nunca commit/push direto em `main` — branch → PR → merge humano (ver [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc)).
-4. Naming: proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`.
-5. README autocontido na org — sem links para material fora do Git da org.
-6. Controllers por audiência: `Business/` (usuário) e `SystemApi/` (serviço a serviço). Namespace do interno: `SystemApi`, não `System`.
-7. Sem smoke próprio neste repo — smoke via e2e.
+1. Não inventar requisito fora do [`docs`](https://github.com/fiap-x-vcosta/docs) + decisões já publicadas na org.
+2. **Git:** nunca commit/push direto em `main` — branch → PR → merge humano (ver [`.cursor/rules/git-workflow.mdc`](.cursor/rules/git-workflow.mdc)).
+3. Naming: proibida a string que combina o produto com “videos” em camel/kebab/snake.
+4. README autocontido na org — sem links para material fora do Git da org.
+5. Canon de produto: [`fiap-x-vcosta/docs`](https://github.com/fiap-x-vcosta/docs).
 
 ## Layout
 
 | Peça | Papel |
 |------|--------|
-| `src/Domain` | Domínio |
-| `src/Application` | Casos de uso (MediatR) |
-| `src/Infrastructure` | Persistência e integrações |
-| `src/Api` | Host HTTP |
-| `tests/UnitTests` | Unitários + Coverlet 80 |
-| `tests/IntegrationTests` | Integração (Testcontainers) |
-| `terraform/` | Cloud SQL / IAM do serviço |
-| `k8s/` | Manifests |
+| `src/Domain` | Entidade `Usuario` |
+| `src/Application` | UseCases MediatR + ports |
+| `src/Infrastructure` | EF Core, JwtIssuer, PasswordHasher |
+| `src/Api` | Controllers `Business/` + `SystemApi/`, health, Swagger |
+| `tests/UnitTests` | Unitários (gate Coverlet 80% line/branch por assembly) |
+| `tests/IntegrationTests` | HTTP + Testcontainers Postgres |
+| `docs/modelo-de-dados.md` | ER |
+| `nuget.config` | `building-blocks` → GitHub Packages |
 
-Dependências de pacote com versão exata. Sem comentários narrativos em C#.
-
-## Fora de escopo
-
-Código de outros microsserviços, orquestração e2e/smoke GCP, Terraform de bootstrap/cluster/tópicos compartilhados.
+Dependências apontam para dentro. Sem comentários narrativos em C#. Sem seed EF. Sem HTTPRoute público neste serviço.
 
 ## Comandos
 
 ```bash
 dotnet restore autenticacao-service.sln
 dotnet build autenticacao-service.sln -c Release
-dotnet test autenticacao-service.sln -c Release
+dotnet test tests/UnitTests/UnitTests.csproj -c Release \
+  /p:CollectCoverage=true \
+  /p:CoverletOutputFormat=cobertura \
+  /p:Include=[Domain]*%2c[Application]*%2c[Infrastructure]*%2c[Api]* \
+  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/AppDbContextFactory.cs%2c**/Migrations/**/*.cs \
+  /p:Threshold=80 \
+  /p:ThresholdType=line%2Cbranch \
+  /p:ThresholdStat=minimum
+dotnet test tests/IntegrationTests/IntegrationTests.csproj -c Release
 ```

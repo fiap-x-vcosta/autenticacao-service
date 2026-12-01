@@ -9,25 +9,46 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 - Conta com e-mail e senha (registro e login)
 - Emissão de JWT **RS256** e publicação de **JWKS**
 - Endpoint interno (`SystemApi`): e-mail por `userId` (consumo de `notificacao`)
-- Persistência em **Cloud SQL** (Postgres)
+- Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke de autenticação na orquestração e2e
+
+## Endpoints
+
+| Método | Path | Auth |
+|--------|------|------|
+| `POST` | `/autenticacao/registro` | anônimo → `{ "token": "…" }` |
+| `POST` | `/autenticacao/login` | anônimo → `{ "token": "…" }` |
+| `GET` | `/autenticacao/.well-known/jwks.json` | anônimo |
+| `GET` | `/autenticacao/health` | anônimo |
+| `GET` | `/system/autenticacao/usuarios/{userId}/email` | `X-Service-Key` |
+
+## JWT
+
+| Campo | Valor |
+|-------|--------|
+| `iss` | `autenticacao-service` |
+| `aud` | `fiap-x` |
+| `sub` | `userId` (UUID) |
+| TTL | 60 minutos |
+| Alg | RS256 |
+
+Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.local/jwt/private.pem`, o host carrega automaticamente.
 
 ## Layout
 
 | Peça | Papel |
 |------|--------|
-| `src/Domain` | Domínio (entidades e regras) |
-| `src/Application` | Casos de uso (MediatR) |
-| `src/Infrastructure` | Persistência e integrações |
-| `src/Api` | Host HTTP; controllers `Business/` e `SystemApi/` |
-| `tests/UnitTests` | Testes unitários (gate 80%) |
-| `tests/IntegrationTests` | Testes de integração (Testcontainers) |
-| `terraform/` | Cloud SQL e IAM do serviço (quando existir) |
-| `k8s/` | Manifests de deploy (quando existir) |
+| `src/Domain` | Entidade `Usuario` e exceções |
+| `src/Application` | Casos de uso MediatR |
+| `src/Infrastructure` | EF Core, JWT issuer, PasswordHasher |
+| `src/Api` | Controllers `Business/` e `SystemApi/` |
+| `docs/modelo-de-dados.md` | ER do serviço |
+| `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
+| `tests/IntegrationTests` | HTTP + Testcontainers Postgres |
 
 ## Restore com `building-blocks`
 
-Quando o `PackageReference` a `building-blocks` for adicionado, autentique o feed GitHub Packages da org (PAT com `read:packages`, sem commitar o token):
+Autentique o feed GitHub Packages da org (PAT com `read:packages`, sem commitar o token):
 
 ```bash
 dotnet nuget add source https://nuget.pkg.github.com/fiap-x-vcosta/index.json \
@@ -37,12 +58,20 @@ dotnet nuget add source https://nuget.pkg.github.com/fiap-x-vcosta/index.json \
   --store-password-in-clear-text
 ```
 
-O `nuget.config` já mapeia o pacote `building-blocks` para o feed `github`.
+O `nuget.config` mapeia o pacote `building-blocks` para o feed `github`.
 
 ## Comandos
 
 ```bash
 dotnet restore autenticacao-service.sln
 dotnet build autenticacao-service.sln -c Release
-dotnet test autenticacao-service.sln -c Release
+dotnet test tests/UnitTests/UnitTests.csproj -c Release \
+  /p:CollectCoverage=true \
+  /p:CoverletOutputFormat=cobertura \
+  /p:Include=[Domain]*%2c[Application]*%2c[Infrastructure]*%2c[Api]* \
+  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/AppDbContextFactory.cs%2c**/Migrations/**/*.cs \
+  /p:Threshold=80 \
+  /p:ThresholdType=line%2Cbranch \
+  /p:ThresholdStat=minimum
+dotnet test tests/IntegrationTests/IntegrationTests.csproj -c Release
 ```
