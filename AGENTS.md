@@ -21,9 +21,11 @@ Serviço de autenticação do sistema FIAP X. Org [`fiap-x-vcosta`](https://gith
 | `tests/UnitTests` | Unitários (gate Coverlet 80% line/branch por assembly) |
 | `tests/IntegrationTests` | HTTP + Testcontainers Postgres |
 | `docs/modelo-de-dados.md` | ER |
+| `terraform/` | Cloud SQL + SM `autenticacao-service-app-config` |
+| `.github/workflows/` | `ci-terraform`; `tf-apply` / `tf-destroy` manuais |
 | `nuget.config` | `building-blocks` → GitHub Packages |
 
-Dependências apontam para dentro. Sem comentários narrativos em C#. Sem seed EF. Sem HTTPRoute público neste serviço.
+Dependências apontam para dentro. Sem comentários narrativos em C#. Sem seed EF. Sem HTTPRoute público neste serviço. Apply/destroy GCP só com confirmação humana.
 
 ## Comandos
 
