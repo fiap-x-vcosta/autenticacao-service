@@ -46,7 +46,17 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
 | `tests/IntegrationTests` | HTTP + Testcontainers Postgres |
 | `terraform/` | Cloud SQL (`db-f1-micro`) + Secret Manager app-config |
-| `.github/workflows/` | `ci-terraform`, `tf-apply`, `tf-destroy` (manuais) |
+| `k8s/` | Deployment (SQL proxy + Datadog), Service ClusterIP, HPA, KSA — **sem** HTTPRoute público |
+| `Dockerfile` | Multi-stage .NET 8 + secret NuGet BuildKit |
+| `.github/workflows/` | CI dotnet+terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
+
+## Kubernetes
+
+- Namespace `fiap-x`; Service ClusterIP; Workload Identity KSA→GSA `autenticacao-service@fiap-x-vcosta.iam.gserviceaccount.com`
+- Sidecars: Cloud SQL Auth Proxy (privado) + Datadog agent
+- **Sem** `HTTPRoute` / `HealthCheckPolicy` — API só interna ao cluster (RNF04; entrada pública = `/bff`)
+- Deploy manual (`workflow_dispatch`) sincroniza Secret a partir de org secrets + SM `autenticacao-service-app-config`
+- O smoke HTTPS do reusable `deploy` **não alcança** este serviço (ClusterIP). Smoke canônico = e2e `demo-up` / `demo-down`
 
 ## Infra GCP (Terraform)
 
@@ -55,8 +65,8 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 - Secret Manager `autenticacao-service-app-config` (JSON):
   - `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
   - `Jwt__SigningKeyPem` (RSA 2048 gerada no TF)
-- Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar na §8)
-- Smoke/deploy GKE: orquestração e2e (não neste fluxo)
+- Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
+- Deploy GKE + smoke canônico: orquestração e2e
 
 ```bash
 cd terraform

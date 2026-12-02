@@ -46,7 +46,7 @@ public sealed class AuthFlowTests(CustomWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
 
         // Derive userId from JWT payload (sub)
-        var payload = token!.Split('.')[1];
+        var payload = token.Split('.')[1];
         var padded = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=')
             .Replace('-', '+')
             .Replace('_', '/');

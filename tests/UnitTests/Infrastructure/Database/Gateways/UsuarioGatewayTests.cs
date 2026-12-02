@@ -32,7 +32,7 @@ public sealed class UsuarioGatewayTests
 
         // Assert
         Assert.NotNull(byEmail);
-        Assert.Equal(usuario.Id, byEmail!.Id);
+        Assert.Equal(usuario.Id, byEmail.Id);
         Assert.NotNull(byId);
         Assert.True(exists);
         Assert.Null(missing);
