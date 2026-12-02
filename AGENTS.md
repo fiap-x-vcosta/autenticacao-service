@@ -38,7 +38,7 @@ dotnet test tests/UnitTests/UnitTests.csproj -c Release \
   /p:CollectCoverage=true \
   /p:CoverletOutputFormat=cobertura \
   /p:Include=[Domain]*%2c[Application]*%2c[Infrastructure]*%2c[Api]* \
-  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/AppDbContextFactory.cs%2c**/Migrations/**/*.cs \
+  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/Migrations/**/*.cs \
   /p:Threshold=80 \
   /p:ThresholdType=line%2Cbranch \
   /p:ThresholdStat=minimum

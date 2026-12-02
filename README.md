@@ -75,6 +75,13 @@ terraform init -backend=false
 terraform validate
 ```
 
+## Config local
+
+A connection string e a chave JWT **não** ficam em `appsettings.json` (evita credencial hardcoded). Use `.env` / variáveis de ambiente:
+
+- `ConnectionStrings__DefaultConnection` (Compose `db` + `dotnet run`, ou design-time EF)
+- `Jwt:SigningKeyPem` via `./scripts/setup-local-jwt.sh` → `.local/jwt/private.pem` (Development)
+
 ## Restore com `building-blocks`
 
 Autentique o feed GitHub Packages da org (PAT com `read:packages`, sem commitar o token):
@@ -98,7 +105,7 @@ dotnet test tests/UnitTests/UnitTests.csproj -c Release \
   /p:CollectCoverage=true \
   /p:CoverletOutputFormat=cobertura \
   /p:Include=[Domain]*%2c[Application]*%2c[Infrastructure]*%2c[Api]* \
-  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/AppDbContextFactory.cs%2c**/Migrations/**/*.cs \
+  /p:ExcludeByFile=**/Program.cs%2c**/ServiceCollectionExtensions.cs%2c**/WebApplicationExtensions.cs%2c**/Migrations/**/*.cs \
   /p:Threshold=80 \
   /p:ThresholdType=line%2Cbranch \
   /p:ThresholdStat=minimum

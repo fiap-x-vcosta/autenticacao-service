@@ -7,8 +7,15 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
 {
     public AppDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Defina ConnectionStrings__DefaultConnection para design-time (ex.: via .env).");
+        }
+
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql("Host=localhost;Database=autenticacao;Username=postgres;Password=postgres")
+            .UseNpgsql(connectionString)
             .Options;
 
         return new AppDbContext(options);

@@ -14,8 +14,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     public CustomWebApplicationFactory()
     {
         EnsureDockerHost();
-        _postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        _postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .WithDatabase("autenticacao_tests")
             .WithUsername("postgres")
             .WithPassword("postgres")

@@ -34,4 +34,27 @@ public sealed class RegistroControllerTests
         // Assert
         Assert.IsType<OkObjectResult>(result);
     }
+
+    [Fact]
+    public async Task Registrar_Invalido_RetornaBadRequest()
+    {
+        // Arrange
+        var mediator = new Mock<IMediator>();
+        var validator = new Mock<IValidator<RegistroRequest>>();
+        validator.Setup(v => v.Validate(It.IsAny<RegistroRequest>()))
+            .Returns(new ValidationResult { Errors = { "email obrigatório" } });
+
+        var controller = new RegistroController(mediator.Object, new TokenPresenter(), validator.Object);
+
+        // Act
+        var result = await controller.Registrar(
+            new RegistroRequest { Email = "", Senha = "" },
+            CancellationToken.None);
+
+        // Assert
+        Assert.IsType<BadRequestObjectResult>(result);
+        mediator.Verify(
+            m => m.Send(It.IsAny<RegistrarUsuarioCommand>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
 }
