@@ -45,6 +45,25 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 | `docs/modelo-de-dados.md` | ER do serviço |
 | `tests/UnitTests` | Gate Coverlet ≥ 80% line/branch |
 | `tests/IntegrationTests` | HTTP + Testcontainers Postgres |
+| `terraform/` | Cloud SQL (`db-f1-micro`) + Secret Manager app-config |
+| `.github/workflows/` | `ci-terraform`, `tf-apply`, `tf-destroy` (manuais) |
+
+## Infra GCP (Terraform)
+
+- Instância Cloud SQL Postgres 16 privada (`db-f1-micro`, ZONAL, backups off)
+- Database/usuário `autenticacao`
+- Secret Manager `autenticacao-service-app-config` (JSON):
+  - `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
+  - `Jwt__SigningKeyPem` (RSA 2048 gerada no TF)
+- Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar na §8)
+- Smoke/deploy GKE: orquestração e2e (não neste fluxo)
+
+```bash
+cd terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
+```
 
 ## Restore com `building-blocks`
 
