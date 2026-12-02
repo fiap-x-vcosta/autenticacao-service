@@ -82,7 +82,7 @@ Requestly: [`docs/requestly/`](docs/requestly/) (environments Docker `:8081` e L
 - Sidecars: Cloud SQL Auth Proxy (privado) + Datadog agent
 - **Sem** `HTTPRoute` / `HealthCheckPolicy` — API só interna ao cluster (RNF04; entrada pública = `/bff`)
 - Deploy manual (`workflow_dispatch`) sincroniza Secret a partir de org secrets + SM `autenticacao-service-app-config`
-- O smoke HTTPS do reusable `deploy` **não alcança** este serviço (ClusterIP). Smoke canônico = e2e `demo-up` / `demo-down`
+- Deploy usa `smoke_mode: in-cluster` (health ClusterIP). Orquestração canônica da janela = e2e `demo-up` / `demo-down`
 
 ## Infra GCP (Terraform)
 
