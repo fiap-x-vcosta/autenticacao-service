@@ -13,9 +13,8 @@ jobs:
     with:
       image_name: autenticacao-service
       deployment_name: autenticacao-service
-      # Serviço interno (sem HTTPRoute). O smoke HTTPS do reusable não alcança o ClusterIP;
-      # validação canônica fica no e2e (demo-up). Este valor documenta o health in-cluster.
       smoke_url: http://autenticacao-service.fiap-x.svc.cluster.local/autenticacao/health
+      smoke_mode: in-cluster
       app_config_sm_secret: autenticacao-service-app-config
     secrets:
       DD_API_KEY: ${{ secrets.DD_API_KEY }}
