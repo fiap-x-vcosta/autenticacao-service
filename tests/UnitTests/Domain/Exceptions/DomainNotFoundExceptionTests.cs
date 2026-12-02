@@ -12,6 +12,6 @@ public sealed class DomainNotFoundExceptionTests
 
         // Assert
         Assert.Equal("usuario nao encontrado", ex.Message);
-        Assert.IsAssignableFrom<DomainException>(ex);
+        Assert.IsType<DomainException>(ex, exactMatch: false);
     }
 }
