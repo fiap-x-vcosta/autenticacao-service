@@ -24,6 +24,9 @@ Serviço de autenticação do sistema FIAP X. Org [`fiap-x-vcosta`](https://gith
 | `terraform/` | Cloud SQL + SM `autenticacao-service-app-config` |
 | `k8s/` | ClusterIP + WI + SQL proxy; sem HTTPRoute público |
 | `Dockerfile` | BuildKit + secret `nuget_token` |
+| `docker-compose.yml` | Postgres 16 + API (profile `app`) |
+| `scripts/setup-local-jwt.sh` | PEM local + `.env` |
+| `docs/requestly/` | Collection Requestly (só auth) |
 | `.github/workflows/` | `ci-dotnet` + `ci-terraform`; `build-push`; `deploy` / `tf-*` manuais |
 | `nuget.config` | `building-blocks` → GitHub Packages (`%NUGET_AUTH_TOKEN%`) |
 

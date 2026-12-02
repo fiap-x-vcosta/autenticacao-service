@@ -48,7 +48,33 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 | `terraform/` | Cloud SQL (`db-f1-micro`) + Secret Manager app-config |
 | `k8s/` | Deployment (SQL proxy + Datadog), Service ClusterIP, HPA, KSA — **sem** HTTPRoute público |
 | `Dockerfile` | Multi-stage .NET 8 + secret NuGet BuildKit |
+| `docker-compose.yml` | Postgres 16 + API (profile `app`) |
+| `scripts/setup-local-jwt.sh` | Par RSA de teste → `.local/jwt/` + `JWT_SIGNING_KEY_PEM` no `.env` |
+| `docs/requestly/` | Collection Requestly (Docker / Local) |
 | `.github/workflows/` | CI dotnet+terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
+
+## Local
+
+```bash
+cp .env.example .env
+export NUGET_AUTH_TOKEN=…          # PAT read:packages (docker build)
+./scripts/setup-local-jwt.sh       # .local/jwt + JWT_SIGNING_KEY_PEM no .env
+
+# Só o Postgres (dotnet run no host)
+docker compose up db -d
+dotnet run --project src/Api/Api.csproj
+# → http://localhost:8080/autenticacao/health
+# Swagger: http://localhost:8080/swagger
+
+# API + Postgres no Compose (porta 8081)
+docker compose --profile app up --build
+# → http://localhost:8081/autenticacao/health
+# Swagger: http://localhost:8081/swagger
+```
+
+Em Development/Testing, se existir `.local/jwt/private.pem`, o host carrega a chave automaticamente. No Compose a API usa `JWT_SIGNING_KEY_PEM` do `.env`.
+
+Requestly: [`docs/requestly/`](docs/requestly/) (environments Docker `:8081` e Local `:8080`). Sem rota pública na GCP — smoke canônico via e2e.
 
 ## Kubernetes
 
