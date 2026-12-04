@@ -50,7 +50,7 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 | `Dockerfile` | Multi-stage .NET 8 + secret NuGet BuildKit |
 | `docker-compose.yml` | Postgres 16 + API (profile `app`) |
 | `scripts/setup-local-jwt.sh` | Par RSA de teste → `.local/jwt/` + `JWT_SIGNING_KEY_PEM` no `.env` |
-| `docs/requestly/` | Collection Requestly (Docker / Local) |
+| `docs/requestly/` | Collection Requestly (envs em `e2e`) |
 | `.github/workflows/` | CI dotnet+terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
 
 ## Local
@@ -74,7 +74,7 @@ docker compose --profile app up --build
 
 Em Development/Testing, se existir `.local/jwt/private.pem`, o host carrega a chave automaticamente. No Compose a API usa `JWT_SIGNING_KEY_PEM` do `.env`.
 
-Requestly: [`docs/requestly/`](docs/requestly/) (environments Docker `:8081` e Local `:8080`). Sem rota pública na GCP — smoke canônico via e2e.
+Requestly: collection em [`docs/requestly/`](docs/requestly/) (`authBaseUrl`). Environments compartilhados: [`e2e/docs/requestly/environments/fiap-x.requestly.json`](https://github.com/fiap-x-vcosta/e2e/blob/main/docs/requestly/environments/fiap-x.requestly.json). Sem rota pública na GCP — smoke canônico via e2e.
 
 ## Kubernetes
 
