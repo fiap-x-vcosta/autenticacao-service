@@ -2,6 +2,7 @@ using Application.Abstractions.Gateways;
 using Application.Abstractions.Services;
 using Application.UseCases.Usuario.Commands.RegistrarUsuario;
 using Domain.Exceptions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using UsuarioEntity = Domain.Entities.Usuario;
 
@@ -27,7 +28,11 @@ public sealed class RegistrarUsuarioCommandHandlerTests
             .Callback<UsuarioEntity, CancellationToken>((u, _) => saved = u)
             .Returns(Task.CompletedTask);
 
-        var handler = new RegistrarUsuarioCommandHandler(gateway.Object, hasher.Object, jwt.Object);
+        var handler = new RegistrarUsuarioCommandHandler(
+            gateway.Object,
+            hasher.Object,
+            jwt.Object,
+            NullLogger<RegistrarUsuarioCommandHandler>.Instance);
 
         // Act
         var result = await handler.Handle(
@@ -53,7 +58,8 @@ public sealed class RegistrarUsuarioCommandHandlerTests
         var handler = new RegistrarUsuarioCommandHandler(
             gateway.Object,
             Mock.Of<IPasswordHasher>(),
-            Mock.Of<IJwtIssuer>());
+            Mock.Of<IJwtIssuer>(),
+            NullLogger<RegistrarUsuarioCommandHandler>.Instance);
 
         // Act / Assert
         await Assert.ThrowsAsync<BusinessRuleException>(() =>

@@ -1,5 +1,6 @@
 using Application.Abstractions.Gateways;
 using Application.UseCases.Usuario.Queries.ObterEmailPorUserId;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using UsuarioEntity = Domain.Entities.Usuario;
 
@@ -16,7 +17,9 @@ public sealed class ObterEmailPorUserIdQueryHandlerTests
         gateway.Setup(g => g.GetByIdAsync(usuario.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuario);
 
-        var handler = new ObterEmailPorUserIdQueryHandler(gateway.Object);
+        var handler = new ObterEmailPorUserIdQueryHandler(
+            gateway.Object,
+            NullLogger<ObterEmailPorUserIdQueryHandler>.Instance);
 
         // Act
         var email = await handler.Handle(
@@ -35,7 +38,9 @@ public sealed class ObterEmailPorUserIdQueryHandlerTests
         gateway.Setup(g => g.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((UsuarioEntity?)null);
 
-        var handler = new ObterEmailPorUserIdQueryHandler(gateway.Object);
+        var handler = new ObterEmailPorUserIdQueryHandler(
+            gateway.Object,
+            NullLogger<ObterEmailPorUserIdQueryHandler>.Instance);
 
         // Act
         var email = await handler.Handle(

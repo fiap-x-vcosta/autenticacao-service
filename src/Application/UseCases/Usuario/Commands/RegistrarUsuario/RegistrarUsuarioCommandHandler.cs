@@ -1,15 +1,18 @@
 using Application.Abstractions.Gateways;
 using Application.Abstractions.Services;
+using Application.Logging;
 using Application.UseCases.Usuario.Responses;
 using Domain.Exceptions;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.UseCases.Usuario.Commands.RegistrarUsuario;
 
 public sealed class RegistrarUsuarioCommandHandler(
     IUsuarioGateway usuarioGateway,
     IPasswordHasher passwordHasher,
-    IJwtIssuer jwtIssuer) : IRequestHandler<RegistrarUsuarioCommand, TokenResponse>
+    IJwtIssuer jwtIssuer,
+    ILogger<RegistrarUsuarioCommandHandler> logger) : IRequestHandler<RegistrarUsuarioCommand, TokenResponse>
 {
     public async Task<TokenResponse> Handle(
         RegistrarUsuarioCommand request,
@@ -29,6 +32,11 @@ public sealed class RegistrarUsuarioCommandHandler(
         var senhaHash = passwordHasher.HashPassword(request.Senha);
         var usuario = Domain.Entities.Usuario.Criar(email, senhaHash);
         await usuarioGateway.AddAsync(usuario, cancellationToken);
+
+        using (DomainLogScope.Begin(logger, ObservabilityEventNames.UsuarioRegistrado, userId: usuario.Id))
+        {
+            logger.LogInformation("Usuário registrado");
+        }
 
         return new TokenResponse { Token = jwtIssuer.IssueUsuarioToken(usuario.Id) };
     }

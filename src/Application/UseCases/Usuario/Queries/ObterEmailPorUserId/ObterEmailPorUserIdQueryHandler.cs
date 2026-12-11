@@ -1,9 +1,13 @@
 using Application.Abstractions.Gateways;
+using Application.Logging;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.UseCases.Usuario.Queries.ObterEmailPorUserId;
 
-public sealed class ObterEmailPorUserIdQueryHandler(IUsuarioGateway usuarioGateway)
+public sealed class ObterEmailPorUserIdQueryHandler(
+    IUsuarioGateway usuarioGateway,
+    ILogger<ObterEmailPorUserIdQueryHandler> logger)
     : IRequestHandler<ObterEmailPorUserIdQuery, string?>
 {
     public async Task<string?> Handle(
@@ -11,6 +15,19 @@ public sealed class ObterEmailPorUserIdQueryHandler(IUsuarioGateway usuarioGatew
         CancellationToken cancellationToken)
     {
         var usuario = await usuarioGateway.GetByIdAsync(request.UserId, cancellationToken);
-        return usuario?.Email;
+        if (usuario is null)
+        {
+            using (DomainLogScope.Begin(
+                       logger,
+                       ObservabilityEventNames.UsuarioEmailNaoEncontrado,
+                       userId: request.UserId))
+            {
+                logger.LogWarning("E-mail não encontrado para userId");
+            }
+
+            return null;
+        }
+
+        return usuario.Email;
     }
 }
