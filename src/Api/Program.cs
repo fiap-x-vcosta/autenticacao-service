@@ -45,7 +45,8 @@ try
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "Aplicação encerrada inesperadamente");
+    Log.ForContext(LogPropertyNames.EventName, "autenticacao.host.fatal")
+        .Fatal(ex, "Aplicação encerrada inesperadamente");
     throw;
 }
 finally

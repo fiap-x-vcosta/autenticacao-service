@@ -1,6 +1,7 @@
 using Application.Abstractions.Gateways;
 using Application.Abstractions.Services;
 using Application.UseCases.Usuario.Commands.Login;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using UsuarioEntity = Domain.Entities.Usuario;
 
@@ -22,7 +23,11 @@ public sealed class LoginCommandHandlerTests
         hasher.Setup(h => h.VerifyPassword("hash", "senha")).Returns(true);
         jwt.Setup(j => j.IssueUsuarioToken(usuario.Id)).Returns("token");
 
-        var handler = new LoginCommandHandler(gateway.Object, hasher.Object, jwt.Object);
+        var handler = new LoginCommandHandler(
+            gateway.Object,
+            hasher.Object,
+            jwt.Object,
+            NullLogger<LoginCommandHandler>.Instance);
 
         // Act
         var result = await handler.Handle(
@@ -45,7 +50,11 @@ public sealed class LoginCommandHandlerTests
             .ReturnsAsync(usuario);
         hasher.Setup(h => h.VerifyPassword("hash", "errada")).Returns(false);
 
-        var handler = new LoginCommandHandler(gateway.Object, hasher.Object, Mock.Of<IJwtIssuer>());
+        var handler = new LoginCommandHandler(
+            gateway.Object,
+            hasher.Object,
+            Mock.Of<IJwtIssuer>(),
+            NullLogger<LoginCommandHandler>.Instance);
 
         // Act / Assert
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
