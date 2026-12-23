@@ -3,6 +3,11 @@ resource "tls_private_key" "jwt" {
   rsa_bits  = 2048
 }
 
+resource "random_password" "seed_admin" {
+  length  = 32
+  special = false
+}
+
 locals {
   connection_string = join(";", [
     "Host=127.0.0.1",
@@ -16,6 +21,7 @@ locals {
   app_config = jsonencode({
     ConnectionStrings__DefaultConnection = local.connection_string
     Jwt__SigningKeyPem                   = tls_private_key.jwt.private_key_pem
+    SeedAdmin__Senha                     = random_password.seed_admin.result
   })
 }
 

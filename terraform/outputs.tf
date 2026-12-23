@@ -19,6 +19,6 @@ output "connection_name" {
 }
 
 output "app_config_secret_id" {
-  description = "Secret Manager id do JSON de app config (ConnectionStrings + Jwt__SigningKeyPem)."
+  description = "Secret Manager id do JSON de app config (ConnectionStrings + Jwt__SigningKeyPem + SeedAdmin__Senha)."
   value       = google_secret_manager_secret.app_config.secret_id
 }
