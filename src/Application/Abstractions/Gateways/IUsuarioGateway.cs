@@ -14,6 +14,8 @@ public interface IUsuarioGateway
 
     Task UpdateAsync(Usuario usuario, CancellationToken cancellationToken);
 
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+
     Task<UsuarioListPage> ListAsync(
         int limit,
         string? cursor,

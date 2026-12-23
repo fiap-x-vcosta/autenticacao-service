@@ -10,6 +10,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 - Emissão de JWT **RS256** e publicação de **JWKS**
 - Endpoint interno (`SystemApi`): e-mail por `userId` (consumo de `notificacao`) e listagem paginada de usuários
 - Seed do primeiro administrador (`SeedAdmin`) quando `SeedAdmin:Senha` está definida
+- No registro e no seed, cria a assinatura no plano `minimo` via SystemApi do `assinatura`; falha responde **503** (no registro, remove o usuário recém-criado)
 - Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke de autenticação na orquestração e2e
 
@@ -17,7 +18,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 | Método | Path | Auth |
 |--------|------|------|
-| `POST` | `/autenticacao/registro` | anônimo → `{ "token": "…" }` |
+| `POST` | `/autenticacao/registro` | anônimo → `{ "token": "…" }`; **503** se `assinatura` indisponível |
 | `POST` | `/autenticacao/login` | anônimo → `{ "token": "…" }` |
 | `GET` | `/autenticacao/.well-known/jwks.json` | anônimo |
 | `GET` | `/autenticacao/health` | anônimo |

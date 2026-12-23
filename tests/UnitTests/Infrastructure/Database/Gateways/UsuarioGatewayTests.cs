@@ -142,4 +142,32 @@ public sealed class UsuarioGatewayTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             gateway.UpdateAsync(usuario, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Delete_RemoveUsuario()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+        var usuario = Usuario.Criar("apagar@example.com", "hash");
+        await gateway.AddAsync(usuario, CancellationToken.None);
+
+        // Act
+        await gateway.DeleteAsync(usuario.Id, CancellationToken.None);
+        var loaded = await gateway.GetByIdAsync(usuario.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Null(loaded);
+    }
+
+    [Fact]
+    public async Task Delete_QuandoNaoExiste_NaoLanca()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+
+        // Act
+        await gateway.DeleteAsync(Guid.NewGuid(), CancellationToken.None);
+    }
 }

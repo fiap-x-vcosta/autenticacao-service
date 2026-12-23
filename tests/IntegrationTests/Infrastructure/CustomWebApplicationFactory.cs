@@ -1,6 +1,10 @@
+using Application.Abstractions.Clients;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace IntegrationTests.Infrastructure;
@@ -50,6 +54,12 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:SigningKeyPem"] = TestJwt.PrivateKeyPem,
                 ["ServiceAuth:Key"] = ServiceAuthKey
             });
+        });
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAssinaturaClient>();
+            services.AddSingleton<IAssinaturaClient, SuccessfulAssinaturaStub>();
         });
     }
 
