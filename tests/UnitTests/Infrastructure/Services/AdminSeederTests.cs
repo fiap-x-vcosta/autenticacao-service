@@ -1,6 +1,8 @@
+using Application.Abstractions.Clients;
 using Application.Abstractions.Gateways;
 using Application.Abstractions.Services;
 using Domain.Entities;
+using Domain.Exceptions;
 using Infrastructure.Services;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -14,7 +16,8 @@ public sealed class AdminSeederTests
     {
         // Arrange
         var gateway = new Mock<IUsuarioGateway>();
-        var seeder = CreateSeeder(gateway, senha: "");
+        var assinatura = new Mock<IAssinaturaClient>();
+        var seeder = CreateSeeder(gateway, assinatura, senha: "");
 
         // Act
         await seeder.SeedAsync(CancellationToken.None);
@@ -22,10 +25,13 @@ public sealed class AdminSeederTests
         // Assert
         gateway.Verify(g => g.AddAsync(It.IsAny<Usuario>(), It.IsAny<CancellationToken>()), Times.Never);
         gateway.Verify(g => g.GetByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        assinatura.Verify(
+            a => a.CriarNoMinimoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task SeedAsync_QuandoNaoExiste_CriaAdmin()
+    public async Task SeedAsync_QuandoNaoExiste_CriaAdminEAssinatura()
     {
         // Arrange
         var gateway = new Mock<IUsuarioGateway>();
@@ -38,7 +44,10 @@ public sealed class AdminSeederTests
 
         var hasher = new Mock<IPasswordHasher>();
         hasher.Setup(h => h.HashPassword("senha-admin")).Returns("hash-admin");
-        var seeder = CreateSeeder(gateway, hasher, "senha-admin");
+        var assinatura = new Mock<IAssinaturaClient>();
+        assinatura.Setup(a => a.CriarNoMinimoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var seeder = CreateSeeder(gateway, hasher, assinatura, "senha-admin");
 
         // Act
         await seeder.SeedAsync(CancellationToken.None);
@@ -48,6 +57,7 @@ public sealed class AdminSeederTests
         Assert.Equal("admin@teste.com", saved!.Email);
         Assert.Equal(UsuarioRoles.Admin, saved.Role);
         Assert.Equal("hash-admin", saved.SenhaHash);
+        assinatura.Verify(a => a.CriarNoMinimoAsync(saved.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -62,7 +72,10 @@ public sealed class AdminSeederTests
             .Returns(Task.CompletedTask);
 
         var hasher = new Mock<IPasswordHasher>();
-        var seeder = CreateSeeder(gateway, hasher, "senha-nova");
+        var assinatura = new Mock<IAssinaturaClient>();
+        assinatura.Setup(a => a.CriarNoMinimoAsync(existing.Id, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var seeder = CreateSeeder(gateway, hasher, assinatura, "senha-nova");
 
         // Act
         await seeder.SeedAsync(CancellationToken.None);
@@ -73,17 +86,21 @@ public sealed class AdminSeederTests
         hasher.Verify(h => h.HashPassword(It.IsAny<string>()), Times.Never);
         gateway.Verify(g => g.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
         gateway.Verify(g => g.AddAsync(It.IsAny<Usuario>(), It.IsAny<CancellationToken>()), Times.Never);
+        assinatura.Verify(a => a.CriarNoMinimoAsync(existing.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task SeedAsync_QuandoJaAdmin_NaoAtualiza()
+    public async Task SeedAsync_QuandoJaAdmin_NaoAtualizaEGaranteAssinatura()
     {
         // Arrange
         var existing = Usuario.CriarAdmin("admin@teste.com", "hash");
         var gateway = new Mock<IUsuarioGateway>();
         gateway.Setup(g => g.GetByEmailAsync("admin@teste.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(existing);
-        var seeder = CreateSeeder(gateway, senha: "senha-admin");
+        var assinatura = new Mock<IAssinaturaClient>();
+        assinatura.Setup(a => a.CriarNoMinimoAsync(existing.Id, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        var seeder = CreateSeeder(gateway, assinatura, senha: "senha-admin");
 
         // Act
         await seeder.SeedAsync(CancellationToken.None);
@@ -91,6 +108,25 @@ public sealed class AdminSeederTests
         // Assert
         gateway.Verify(g => g.UpdateAsync(It.IsAny<Usuario>(), It.IsAny<CancellationToken>()), Times.Never);
         gateway.Verify(g => g.AddAsync(It.IsAny<Usuario>(), It.IsAny<CancellationToken>()), Times.Never);
+        assinatura.Verify(a => a.CriarNoMinimoAsync(existing.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SeedAsync_QuandoAssinaturaFalha_Lanca()
+    {
+        // Arrange
+        var existing = Usuario.CriarAdmin("admin@teste.com", "hash");
+        var gateway = new Mock<IUsuarioGateway>();
+        gateway.Setup(g => g.GetByEmailAsync("admin@teste.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        var assinatura = new Mock<IAssinaturaClient>();
+        assinatura.Setup(a => a.CriarNoMinimoAsync(existing.Id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AssinaturaUnavailableException("down"));
+        var seeder = CreateSeeder(gateway, assinatura, senha: "senha-admin");
+
+        // Act / Assert
+        await Assert.ThrowsAsync<AssinaturaUnavailableException>(() =>
+            seeder.SeedAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -104,10 +140,14 @@ public sealed class AdminSeederTests
             .Returns(Task.CompletedTask);
         var hasher = new Mock<IPasswordHasher>();
         hasher.Setup(h => h.HashPassword("senha-admin")).Returns("hash");
+        var assinatura = new Mock<IAssinaturaClient>();
+        assinatura.Setup(a => a.CriarNoMinimoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         var seeder = new AdminSeeder(
             gateway.Object,
             hasher.Object,
+            assinatura.Object,
             Options.Create(new SeedAdminOptions { Email = "  ", Senha = "senha-admin" }));
 
         // Act
@@ -115,20 +155,26 @@ public sealed class AdminSeederTests
 
         // Assert
         gateway.Verify(g => g.GetByEmailAsync("admin@teste.com", It.IsAny<CancellationToken>()), Times.Once);
+        assinatura.Verify(
+            a => a.CriarNoMinimoAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     private static AdminSeeder CreateSeeder(
         Mock<IUsuarioGateway> gateway,
+        Mock<IAssinaturaClient> assinatura,
         string senha) =>
-        CreateSeeder(gateway, new Mock<IPasswordHasher>(), senha);
+        CreateSeeder(gateway, new Mock<IPasswordHasher>(), assinatura, senha);
 
     private static AdminSeeder CreateSeeder(
         Mock<IUsuarioGateway> gateway,
         Mock<IPasswordHasher> hasher,
+        Mock<IAssinaturaClient> assinatura,
         string senha) =>
         new(
             gateway.Object,
             hasher.Object,
+            assinatura.Object,
             Options.Create(new SeedAdminOptions
             {
                 Email = SeedAdminOptions.DefaultEmail,

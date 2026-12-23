@@ -1,3 +1,4 @@
+using Application.Abstractions.Clients;
 using Application.Abstractions.Gateways;
 using Application.Abstractions.Services;
 using Application.Logging;
@@ -12,6 +13,7 @@ public sealed class RegistrarUsuarioCommandHandler(
     IUsuarioGateway usuarioGateway,
     IPasswordHasher passwordHasher,
     IJwtIssuer jwtIssuer,
+    IAssinaturaClient assinaturaClient,
     ILogger<RegistrarUsuarioCommandHandler> logger) : IRequestHandler<RegistrarUsuarioCommand, TokenResponse>
 {
     public async Task<TokenResponse> Handle(
@@ -32,6 +34,24 @@ public sealed class RegistrarUsuarioCommandHandler(
         var senhaHash = passwordHasher.HashPassword(request.Senha);
         var usuario = Domain.Entities.Usuario.Criar(email, senhaHash);
         await usuarioGateway.AddAsync(usuario, cancellationToken);
+
+        try
+        {
+            await assinaturaClient.CriarNoMinimoAsync(usuario.Id, cancellationToken);
+        }
+        catch (Exception)
+        {
+            try
+            {
+                await usuarioGateway.DeleteAsync(usuario.Id, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Falha ao remover usuário após erro na assinatura");
+            }
+
+            throw new AssinaturaUnavailableException("Assinatura indisponível.");
+        }
 
         using (DomainLogScope.Begin(logger, ObservabilityEventNames.UsuarioRegistrado, userId: usuario.Id))
         {

@@ -46,6 +46,19 @@ public sealed class UsuarioGateway(AppDbContext dbContext) : IUsuarioGateway
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var tracked = await dbContext.Usuarios
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        dbContext.Usuarios.Remove(tracked);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<UsuarioListPage> ListAsync(
         int limit,
         string? cursor,
