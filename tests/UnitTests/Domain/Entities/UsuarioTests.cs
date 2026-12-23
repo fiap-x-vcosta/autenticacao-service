@@ -22,6 +22,30 @@ public sealed class UsuarioTests
         Assert.True(usuario.CriadoEm <= DateTime.UtcNow);
     }
 
+    [Fact]
+    public void CriarAdmin_DefineRoleAdmin()
+    {
+        // Arrange / Act
+        var usuario = Usuario.CriarAdmin("Admin@teste.com", "hash");
+
+        // Assert
+        Assert.Equal("admin@teste.com", usuario.Email);
+        Assert.Equal(UsuarioRoles.Admin, usuario.Role);
+    }
+
+    [Fact]
+    public void PromoverParaAdmin_AlteraRole()
+    {
+        // Arrange
+        var usuario = Usuario.Criar("user@example.com", "hash");
+
+        // Act
+        usuario.PromoverParaAdmin();
+
+        // Assert
+        Assert.Equal(UsuarioRoles.Admin, usuario.Role);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

@@ -8,7 +8,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 - Conta com e-mail e senha (registro e login)
 - Emissão de JWT **RS256** e publicação de **JWKS**
-- Endpoint interno (`SystemApi`): e-mail por `userId` (consumo de `notificacao`)
+- Endpoint interno (`SystemApi`): e-mail por `userId` (consumo de `notificacao`) e listagem paginada de usuários
+- Seed do primeiro administrador (`SeedAdmin`) quando `SeedAdmin:Senha` está definida
 - Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke de autenticação na orquestração e2e
 
@@ -21,6 +22,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `GET` | `/autenticacao/.well-known/jwks.json` | anônimo |
 | `GET` | `/autenticacao/health` | anônimo |
 | `GET` | `/system/autenticacao/usuarios/{userId}/email` | `X-Service-Key` |
+| `GET` | `/system/autenticacao/usuarios?limit&cursor&email` | `X-Service-Key` |
 
 ## JWT
 

@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<TokenPresenter>();
         services.AddScoped<EmailPresenter>();
+        services.AddScoped<UsuarioListPresenter>();
         services.AddSingleton<IValidator<RegistroRequest>, RegistroRequestValidator>();
         services.AddSingleton<IValidator<LoginRequest>, LoginRequestValidator>();
 

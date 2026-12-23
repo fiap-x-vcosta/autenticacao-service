@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Registro, login, JWKS, health e e-mail SystemApi. Environments: e2e/docs/requestly/environments/fiap-x.requestly.json (authBaseUrl, token, userId, serviceAuthKey). Sem rota pública GCP — smoke canônico via e2e."
+      "description": "Registro, login, JWKS, health, seed admin e SystemApi de e-mail/listagem. Environments: e2e/docs/requestly/environments/fiap-x.requestly.json (authBaseUrl, token, userId, serviceAuthKey). Sem rota pública GCP — smoke canônico via e2e."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -236,6 +236,113 @@
             }
           ],
           "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000060",
+      "name": "06-login-admin",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a5",
+      "description": "Login do admin seed (admin@teste.com). A senha vem de SeedAdmin:Senha no ambiente local."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000061",
+      "name": "POST login admin",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000060",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{authBaseUrl}}/autenticacao/login",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "raw",
+            "raw": "{\n  \"email\": \"admin@teste.com\",\n  \"senha\": \"SUBSTITUA_PELA_SENHA_DO_SEED\"\n}",
+            "rawContentType": "application/json"
+          },
+          "contentType": "raw"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.token) { rq.environment.set(\"token\", j.token); try { var p = j.token.split(\".\")[1]; var pad = p + \"=\".repeat((4 - (p.length % 4)) % 4); var json = JSON.parse(atob(pad.replace(/-/g, \"+\").replace(/_/g, \"/\"))); if (json.sub) { rq.environment.set(\"userId\", json.sub); } } catch (e) {} }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000070",
+      "name": "07-system-usuarios",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a6",
+      "description": "Listagem paginada de usuários (X-Service-Key). Query: limit, cursor, email."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000071",
+      "name": "GET listar usuarios",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000070",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{authBaseUrl}}/system/autenticacao/usuarios",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [
+            {
+              "id": 1,
+              "key": "limit",
+              "value": "20",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
           "pathVariables": [],
           "body": {
             "contentType": "none"

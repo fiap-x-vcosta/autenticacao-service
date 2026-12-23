@@ -34,6 +34,18 @@ public sealed class Usuario
         };
     }
 
+    public static Usuario CriarAdmin(string email, string senhaHash)
+    {
+        var usuario = Criar(email, senhaHash);
+        usuario.PromoverParaAdmin();
+        return usuario;
+    }
+
+    public void PromoverParaAdmin()
+    {
+        Role = UsuarioRoles.Admin;
+    }
+
     public static string NormalizeEmail(string email)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);

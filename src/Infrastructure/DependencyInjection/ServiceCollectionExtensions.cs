@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.Configure<JwtIssuerOptions>(configuration.GetSection(JwtIssuerOptions.SectionName));
+        services.Configure<SeedAdminOptions>(configuration.GetSection(SeedAdminOptions.SectionName));
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
@@ -23,6 +24,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUsuarioGateway, UsuarioGateway>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddSingleton<IJwtIssuer, JwtIssuer>();
+        services.AddScoped<IAdminSeeder, AdminSeeder>();
 
         return services;
     }

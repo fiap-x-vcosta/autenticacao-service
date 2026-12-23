@@ -39,4 +39,107 @@ public sealed class UsuarioGatewayTests
         Assert.True(exists);
         Assert.Null(missing);
     }
+
+    [Fact]
+    public async Task Update_PromoveParaAdmin()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+        var usuario = Usuario.Criar("admin@teste.com", "hash");
+        await gateway.AddAsync(usuario, CancellationToken.None);
+        usuario.PromoverParaAdmin();
+
+        // Act
+        await gateway.UpdateAsync(usuario, CancellationToken.None);
+        var loaded = await gateway.GetByEmailAsync("admin@teste.com", CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(loaded);
+        Assert.Equal(UsuarioRoles.Admin, loaded.Role);
+        Assert.Equal("hash", loaded.SenhaHash);
+    }
+
+    [Fact]
+    public async Task List_FiltraPorEmail_EPagina()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+        await gateway.AddAsync(Usuario.Criar("ana@example.com", "hash"), CancellationToken.None);
+        await Task.Delay(5);
+        await gateway.AddAsync(Usuario.Criar("bruno@example.com", "hash"), CancellationToken.None);
+        await Task.Delay(5);
+        await gateway.AddAsync(Usuario.Criar("ana.maria@example.com", "hash"), CancellationToken.None);
+
+        // Act
+        var first = await gateway.ListAsync(1, null, "ana", CancellationToken.None);
+        var second = await gateway.ListAsync(1, first.NextCursor, "ana", CancellationToken.None);
+        var previous = await gateway.ListAsync(1, second.PrevCursor, "ana", CancellationToken.None);
+
+        // Assert
+        Assert.Equal(2, first.TotalCount);
+        Assert.Single(first.Items);
+        Assert.NotNull(first.NextCursor);
+        Assert.Null(first.PrevCursor);
+        Assert.Single(second.Items);
+        Assert.Null(second.NextCursor);
+        Assert.NotNull(second.PrevCursor);
+        Assert.Equal(first.Items[0].Id, previous.Items[0].Id);
+    }
+
+    [Fact]
+    public async Task List_CursorInvalido_Lanca()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+
+        // Act / Assert
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            gateway.ListAsync(20, "%%%", null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_CursorComSortIncompativel_Lanca()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+        var cursor = ListagemCursor.Encode(DateTime.UtcNow, Guid.NewGuid(), towardNext: true, ascending: true);
+
+        // Act / Assert
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            gateway.ListAsync(20, cursor, null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task List_SemUsuarios_RetornaVazio()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+
+        // Act
+        var page = await gateway.ListAsync(20, null, null, CancellationToken.None);
+
+        // Assert
+        Assert.Empty(page.Items);
+        Assert.Null(page.NextCursor);
+        Assert.Null(page.PrevCursor);
+        Assert.Equal(0, page.TotalCount);
+    }
+
+    [Fact]
+    public async Task Update_QuandoNaoExiste_Lanca()
+    {
+        // Arrange
+        await using var db = CreateDb();
+        var gateway = new UsuarioGateway(db);
+        var usuario = Usuario.Criar("sumiu@example.com", "hash");
+
+        // Act / Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            gateway.UpdateAsync(usuario, CancellationToken.None));
+    }
 }
