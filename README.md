@@ -29,6 +29,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `iss` | `autenticacao-service` |
 | `aud` | `fiap-x` |
 | `sub` | `userId` (UUID) |
+| `role` | `user` ou `admin` |
 | TTL | 60 minutos |
 | Alg | RS256 |
 

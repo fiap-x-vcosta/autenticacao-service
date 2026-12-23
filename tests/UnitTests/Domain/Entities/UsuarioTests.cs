@@ -17,6 +17,7 @@ public sealed class UsuarioTests
         // Assert
         Assert.Equal("user@example.com", usuario.Email);
         Assert.Equal(hash, usuario.SenhaHash);
+        Assert.Equal(UsuarioRoles.User, usuario.Role);
         Assert.NotEqual(Guid.Empty, usuario.Id);
         Assert.True(usuario.CriadoEm <= DateTime.UtcNow);
     }

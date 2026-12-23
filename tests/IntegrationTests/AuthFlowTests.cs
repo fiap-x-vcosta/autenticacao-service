@@ -53,6 +53,17 @@ public sealed class AuthFlowTests(CustomWebApplicationFactory factory)
         var json = JsonDocument.Parse(Convert.FromBase64String(padded));
         var userId = json.RootElement.GetProperty("sub").GetString();
         Assert.False(string.IsNullOrWhiteSpace(userId));
+        Assert.Equal("user", json.RootElement.GetProperty("role").GetString());
+
+        var loginBody = await login.Content.ReadFromJsonAsync<JsonElement>();
+        var loginToken = loginBody.GetProperty("token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(loginToken));
+        var loginPayload = loginToken.Split('.')[1];
+        var loginPadded = loginPayload.PadRight(loginPayload.Length + (4 - loginPayload.Length % 4) % 4, '=')
+            .Replace('-', '+')
+            .Replace('_', '/');
+        var loginJson = JsonDocument.Parse(Convert.FromBase64String(loginPadded));
+        Assert.Equal("user", loginJson.RootElement.GetProperty("role").GetString());
 
         // Act — system email sem chave
         var semChave = await _client.GetAsync($"/system/autenticacao/usuarios/{userId}/email");

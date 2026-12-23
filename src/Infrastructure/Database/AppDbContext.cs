@@ -17,6 +17,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         usuarios.Property(u => u.Email).HasMaxLength(320).IsRequired();
         usuarios.HasIndex(u => u.Email).IsUnique();
         usuarios.Property(u => u.SenhaHash).IsRequired();
+        usuarios.Property(u => u.Role).HasMaxLength(16).IsRequired();
         usuarios.Property(u => u.CriadoEm).IsRequired();
     }
 }

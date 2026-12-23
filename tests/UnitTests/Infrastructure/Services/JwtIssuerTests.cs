@@ -25,7 +25,7 @@ public sealed class JwtIssuerTests
         var userId = Guid.NewGuid();
 
         // Act
-        var token = issuer.IssueUsuarioToken(userId);
+        var token = issuer.IssueUsuarioToken(userId, "user");
 
         // Assert
         var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
@@ -33,6 +33,7 @@ public sealed class JwtIssuerTests
         Assert.Equal("autenticacao-service", jwt.Issuer);
         Assert.Contains("fiap-x", jwt.Audiences);
         Assert.Equal(userId.ToString("D"), jwt.Subject);
+        Assert.Equal("user", jwt.Claims.Single(c => c.Type == "role").Value);
         Assert.Equal("test-kid", jwt.Header.Kid);
     }
 
@@ -106,6 +107,68 @@ public sealed class JwtIssuerTests
         Assert.Throws<InvalidOperationException>(() => new JwtIssuer(options));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void IssueUsuarioToken_SemRole_Lanca(string role)
+    {
+        // Arrange
+        using var rsa = RSA.Create(2048);
+        var options = Options.Create(new JwtIssuerOptions
+        {
+            SigningKeyPem = rsa.ExportRSAPrivateKeyPem(),
+            Issuer = "autenticacao-service",
+            Audience = "fiap-x",
+            KeyId = "test-kid"
+        });
+        using var issuer = new JwtIssuer(options);
+
+        // Act / Assert
+        Assert.Throws<ArgumentException>(() => issuer.IssueUsuarioToken(Guid.NewGuid(), role));
+    }
+
+    [Fact]
+    public void IssueUsuarioToken_RoleInvalida_Lanca()
+    {
+        // Arrange
+        using var rsa = RSA.Create(2048);
+        var options = Options.Create(new JwtIssuerOptions
+        {
+            SigningKeyPem = rsa.ExportRSAPrivateKeyPem(),
+            Issuer = "autenticacao-service",
+            Audience = "fiap-x",
+            KeyId = "test-kid"
+        });
+        using var issuer = new JwtIssuer(options);
+
+        // Act / Assert
+        Assert.Throws<ArgumentException>(() => issuer.IssueUsuarioToken(Guid.NewGuid(), "root"));
+    }
+
+    [Fact]
+    public void IssueUsuarioToken_Admin_EmiteClaimRole()
+    {
+        // Arrange
+        using var rsa = RSA.Create(2048);
+        var options = Options.Create(new JwtIssuerOptions
+        {
+            SigningKeyPem = rsa.ExportRSAPrivateKeyPem(),
+            Issuer = "autenticacao-service",
+            Audience = "fiap-x",
+            KeyId = "test-kid",
+            LifetimeMinutes = 60
+        });
+        using var issuer = new JwtIssuer(options);
+
+        // Act
+        var token = issuer.IssueUsuarioToken(Guid.NewGuid(), "admin");
+
+        // Assert
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+        var jwt = handler.ReadJwtToken(token);
+        Assert.Equal("admin", jwt.Claims.Single(c => c.Type == "role").Value);
+    }
+
     [Fact]
     public void Ctor_AceitaPemComEscapes()
     {
@@ -121,7 +184,7 @@ public sealed class JwtIssuerTests
 
         // Act
         using var issuer = new JwtIssuer(options);
-        var token = issuer.IssueUsuarioToken(Guid.NewGuid());
+        var token = issuer.IssueUsuarioToken(Guid.NewGuid(), "user");
 
         // Assert
         Assert.False(string.IsNullOrWhiteSpace(token));

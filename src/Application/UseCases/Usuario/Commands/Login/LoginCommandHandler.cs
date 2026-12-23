@@ -37,6 +37,6 @@ public sealed class LoginCommandHandler(
             logger.LogInformation("Login bem-sucedido");
         }
 
-        return new TokenResponse { Token = jwtIssuer.IssueUsuarioToken(usuario.Id) };
+        return new TokenResponse { Token = jwtIssuer.IssueUsuarioToken(usuario.Id, usuario.Role) };
     }
 }

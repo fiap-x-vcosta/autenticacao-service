@@ -38,6 +38,6 @@ public sealed class RegistrarUsuarioCommandHandler(
             logger.LogInformation("Usuário registrado");
         }
 
-        return new TokenResponse { Token = jwtIssuer.IssueUsuarioToken(usuario.Id) };
+        return new TokenResponse { Token = jwtIssuer.IssueUsuarioToken(usuario.Id, usuario.Role) };
     }
 }

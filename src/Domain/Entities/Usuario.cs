@@ -8,6 +8,8 @@ public sealed class Usuario
 
     public string SenhaHash { get; private set; } = string.Empty;
 
+    public string Role { get; private set; } = UsuarioRoles.User;
+
     public DateTime CriadoEm { get; private set; }
 
     private Usuario()
@@ -27,6 +29,7 @@ public sealed class Usuario
             Id = Guid.NewGuid(),
             Email = normalized,
             SenhaHash = senhaHash,
+            Role = UsuarioRoles.User,
             CriadoEm = DateTime.UtcNow
         };
     }

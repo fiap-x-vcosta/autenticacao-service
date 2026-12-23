@@ -21,7 +21,7 @@ public sealed class LoginCommandHandlerTests
         gateway.Setup(g => g.GetByEmailAsync("user@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(usuario);
         hasher.Setup(h => h.VerifyPassword("hash", "senha")).Returns(true);
-        jwt.Setup(j => j.IssueUsuarioToken(usuario.Id)).Returns("token");
+        jwt.Setup(j => j.IssueUsuarioToken(usuario.Id, usuario.Role)).Returns("token");
 
         var handler = new LoginCommandHandler(
             gateway.Object,
