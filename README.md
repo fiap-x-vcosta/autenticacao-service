@@ -51,7 +51,7 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 | `docker-compose.yml` | Postgres 16 + API (profile `app`) |
 | `scripts/setup-local-jwt.sh` | Par RSA de teste → `.local/jwt/` + `JWT_SIGNING_KEY_PEM` no `.env` |
 | `docs/requestly/` | Collection Requestly (envs em `e2e`) |
-| `.github/workflows/` | CI dotnet+terraform; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
+| `.github/workflows/` | CI dotnet+terraform no PR; SonarCloud também no `push` da `main`; `build-push`; `deploy` / `tf-apply` / `tf-destroy` manuais |
 
 ## Local
 
