@@ -9,6 +9,7 @@ Persistência: PostgreSQL (Cloud SQL na GCP; Postgres local nos testes).
 | `Id` | `uuid` | PK; vira claim `sub` do JWT |
 | `Email` | `text` | único; normalizado em minúsculas; identificador de login |
 | `SenhaHash` | `text` | hash PBKDF2 (`PasswordHasher`) |
+| `Role` | `character varying(16)` | `user` ou `admin`; cadastro público nasce `user` |
 | `CriadoEm` | `timestamptz` | UTC no cadastro |
 
 Índice único em `Email`.

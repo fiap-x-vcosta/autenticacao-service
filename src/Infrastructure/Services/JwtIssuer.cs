@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Application.Abstractions.Services;
+using Domain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -41,11 +42,18 @@ public sealed class JwtIssuer : IJwtIssuer, IDisposable
             SecurityAlgorithms.RsaSha256);
     }
 
-    public string IssueUsuarioToken(Guid userId)
+    public string IssueUsuarioToken(Guid userId, string role)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
+        if (!UsuarioRoles.IsValid(role))
+        {
+            throw new ArgumentException("Role inválida.", nameof(role));
+        }
+
         var claims = new Claim[]
         {
-            new(JwtRegisteredClaimNames.Sub, userId.ToString("D"))
+            new(JwtRegisteredClaimNames.Sub, userId.ToString("D")),
+            new("role", role)
         };
 
         var handler = new JwtSecurityTokenHandler();

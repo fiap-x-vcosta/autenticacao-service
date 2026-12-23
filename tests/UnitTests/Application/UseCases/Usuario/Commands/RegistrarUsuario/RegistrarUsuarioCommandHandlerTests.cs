@@ -21,7 +21,7 @@ public sealed class RegistrarUsuarioCommandHandlerTests
         gateway.Setup(g => g.ExistsByEmailAsync("user@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         hasher.Setup(h => h.HashPassword("senha")).Returns("hashed");
-        jwt.Setup(j => j.IssueUsuarioToken(It.IsAny<Guid>())).Returns("token");
+        jwt.Setup(j => j.IssueUsuarioToken(It.IsAny<Guid>(), It.IsAny<string>())).Returns("token");
 
         UsuarioEntity? saved = null;
         gateway.Setup(g => g.AddAsync(It.IsAny<UsuarioEntity>(), It.IsAny<CancellationToken>()))
@@ -44,7 +44,8 @@ public sealed class RegistrarUsuarioCommandHandlerTests
         Assert.NotNull(saved);
         Assert.Equal("user@example.com", saved!.Email);
         Assert.Equal("hashed", saved.SenhaHash);
-        jwt.Verify(j => j.IssueUsuarioToken(saved.Id), Times.Once);
+        Assert.Equal("user", saved.Role);
+        jwt.Verify(j => j.IssueUsuarioToken(saved.Id, saved.Role), Times.Once);
     }
 
     [Fact]

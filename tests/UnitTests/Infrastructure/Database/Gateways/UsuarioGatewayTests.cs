@@ -33,7 +33,9 @@ public sealed class UsuarioGatewayTests
         // Assert
         Assert.NotNull(byEmail);
         Assert.Equal(usuario.Id, byEmail.Id);
+        Assert.Equal(UsuarioRoles.User, byEmail.Role);
         Assert.NotNull(byId);
+        Assert.Equal(UsuarioRoles.User, byId.Role);
         Assert.True(exists);
         Assert.Null(missing);
     }
