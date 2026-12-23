@@ -9,8 +9,8 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 - Conta com e-mail e senha (registro e login)
 - Emissão de JWT **RS256** e publicação de **JWKS**
 - Endpoint interno (`SystemApi`): e-mail por `userId` (consumo de `notificacao`) e listagem paginada de usuários
-- Seed do primeiro administrador (`SeedAdmin`) quando `SeedAdmin:Senha` está definida
-- No registro e no seed, cria a assinatura no plano `minimo` via SystemApi do `assinatura`; falha responde **503** (no registro, remove o usuário recém-criado)
+- Seed do primeiro administrador (`SeedAdmin`) quando `SeedAdmin:Senha` está definida (`admin@teste.com`)
+- No registro e no seed, cria a assinatura no plano `minimo` via SystemApi do `assinatura`; falha responde **503** (no registro, remove o usuário recém-criado). O compose do `assinatura` precisa estar no ar (`:8088`) antes do registro/seed
 - Persistência em **PostgreSQL** / Cloud SQL
 - **Sem smoke próprio** — smoke de autenticação na orquestração e2e
 
@@ -63,6 +63,10 @@ Chave privada: `Jwt:SigningKeyPem` (PEM). Em Development/Testing, se existir `.l
 cp .env.example .env
 export NUGET_AUTH_TOKEN=…          # PAT read:packages (docker build)
 ./scripts/setup-local-jwt.sh       # .local/jwt + JWT_SIGNING_KEY_PEM no .env
+# Preencha SEED_ADMIN_SENHA / SeedAdmin__Senha no .env para criar admin@teste.com
+
+# Compose do assinatura-service (porta 8088) antes do registro/seed
+# no repositório assinatura-service: docker compose --profile app up --build
 
 # Só o Postgres (dotnet run no host)
 docker compose up db -d
@@ -76,7 +80,7 @@ docker compose --profile app up --build
 # Swagger: http://localhost:8081/swagger
 ```
 
-Em Development/Testing, se existir `.local/jwt/private.pem`, o host carrega a chave automaticamente. No Compose a API usa `JWT_SIGNING_KEY_PEM` do `.env`.
+Em Development/Testing, se existir `.local/jwt/private.pem`, o host carrega a chave automaticamente. No Compose a API usa `JWT_SIGNING_KEY_PEM`, `SEED_ADMIN_SENHA` e `ASSINATURA_BASE_URL` do `.env`.
 
 Requestly: collection em [`docs/requestly/`](docs/requestly/) (`authBaseUrl`). Environments compartilhados: [`e2e/docs/requestly/environments/fiap-x.requestly.json`](https://github.com/fiap-x-vcosta/e2e/blob/main/docs/requestly/environments/fiap-x.requestly.json). Sem rota pública na GCP — smoke canônico via e2e.
 
@@ -85,7 +89,8 @@ Requestly: collection em [`docs/requestly/`](docs/requestly/) (`authBaseUrl`). E
 - Namespace `fiap-x`; Service ClusterIP; Workload Identity KSA→GSA `autenticacao-service@fiap-x-vcosta.iam.gserviceaccount.com`
 - Sidecars: Cloud SQL Auth Proxy (privado) + Datadog agent
 - **Sem** `HTTPRoute` / `HealthCheckPolicy` — API só interna ao cluster (RNF04; entrada pública = `/bff`)
-- Deploy manual (`workflow_dispatch`) sincroniza Secret a partir de org secrets + SM `autenticacao-service-app-config`
+- Deploy manual (`workflow_dispatch`) sincroniza Secret a partir de org secrets + SM `autenticacao-service-app-config` (`SeedAdmin__Senha` incluso)
+- ConfigMap: `SeedAdmin__Email`, `Assinatura__BaseUrl` (`http://assinatura-service.fiap-x.svc.cluster.local`)
 - Deploy usa `smoke_mode: in-cluster` (health ClusterIP). Orquestração canônica da janela = e2e `demo-up` / `demo-down`
 
 ## Infra GCP (Terraform)
@@ -95,6 +100,7 @@ Requestly: collection em [`docs/requestly/`](docs/requestly/) (`authBaseUrl`). E
 - Secret Manager `autenticacao-service-app-config` (JSON):
   - `ConnectionStrings__DefaultConnection` (`Host=127.0.0.1` via Cloud SQL Auth Proxy)
   - `Jwt__SigningKeyPem` (RSA 2048 gerada no TF)
+  - `SeedAdmin__Senha` (gerada no TF; o deploy copia para o Secret do cluster)
 - Apply/destroy: workflows manuais `tf-apply` / `tf-destroy` (custo; destruir após validar)
 - Deploy GKE + smoke canônico: orquestração e2e
 
@@ -107,10 +113,12 @@ terraform validate
 
 ## Config local
 
-A connection string e a chave JWT **não** ficam em `appsettings.json` (evita credencial hardcoded). Use `.env` / variáveis de ambiente:
+A connection string, a chave JWT e a senha do seed **não** ficam em `appsettings.json` (evita credencial hardcoded). Use `.env` / variáveis de ambiente:
 
 - `ConnectionStrings__DefaultConnection` (Compose `db` + `dotnet run`, ou design-time EF)
 - `Jwt:SigningKeyPem` via `./scripts/setup-local-jwt.sh` → `.local/jwt/private.pem` (Development)
+- `SeedAdmin__Senha` / `SEED_ADMIN_SENHA` (vazio = não faz seed)
+- `Assinatura__BaseUrl` / `ASSINATURA_BASE_URL`
 
 ## Restore com `building-blocks`
 
