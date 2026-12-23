@@ -11,4 +11,12 @@ public interface IUsuarioGateway
     Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken);
 
     Task AddAsync(Usuario usuario, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Usuario usuario, CancellationToken cancellationToken);
+
+    Task<UsuarioListPage> ListAsync(
+        int limit,
+        string? cursor,
+        string? emailContem,
+        CancellationToken cancellationToken);
 }

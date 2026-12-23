@@ -1,4 +1,5 @@
 using Api.Extensions;
+using Application.Abstractions.Services;
 using BuildingBlocks.Http.Logging;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,8 @@ try
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
+        var seeder = scope.ServiceProvider.GetRequiredService<IAdminSeeder>();
+        await seeder.SeedAsync(CancellationToken.None);
     }
 
     app.MapGet("/autenticacao/health", async (AppDbContext appDbContext) =>
